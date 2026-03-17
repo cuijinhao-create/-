@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>晶圆缺陷检测测试</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; text-align: center; }
+        #result { margin-top: 20px; border: 1px solid #ddd; padding: 10px; display: none; }
+        img { max-width: 600px; margin-top: 10px; border-radius: 8px; }
+        .label { font-size: 24px; color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2>晶圆缺陷检测系统 - 逻辑验证</h2>
+    <p>上传一张图片，查看 8 类基础缺陷如何组合成 38 类混合缺陷</p>
+
+    <input type="file" id="imageInput" accept="image/*">
+    <button onclick="uploadImage()">开始检测</button>
+
+    <div id="result">
+        <p>识别到的缺陷组合为：</p>
+        <div class="label" id="labelOutput"></div>
+        <img id="imageOutput" src="" alt="检测结果图">
+    </div>
+
+    <script>
+        async function uploadImage() {
+            const fileInput = document.getElementById('imageInput');
+            if (!fileInput.files[0]) {
+                alert("请先选择一张图片");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+
+            try {
+                // 注意：这里连接的是你 Django 启动的地址
+                const response = await fetch('http://127.0.0.1:8000/api/detect/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // 显示结果
+                document.getElementById('result').style.display = 'block';
+                document.getElementById('labelOutput').innerText = data.label;
+                // 加上随机数防止浏览器缓存图片不刷新
+                document.getElementById('imageOutput').src = data.image_url + '?t=' + new Date().getTime();
+
+            } catch (error) {
+                console.error("错误:", error);
+                alert("检测失败，请检查 Django 后端是否已启动（python manage.py runserver）");
+            }
+        }
+    </script>
+</body>
+</html>
